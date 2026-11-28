@@ -1,3 +1,6 @@
+const NAMA_PERUSAHAAN = "Gedung Keuangan";
+const NAMA_DIREKTUR = "H. Wijaya Kusuma, S.E., M.B.A.";
+const JABATAN_DIREKTUR = "Direktur Perusahaan";
 let pegawaiList = [];
 
 function loadData() {
@@ -255,9 +258,15 @@ function renderGroupedPegawai() {
 function buildPrintReport() {
   const printArea = document.getElementById("print-report-area");
   const groups = getGroupedByDepartemen();
-  const tanggalCetak = new Date().toLocaleString("id-ID", {
+  const now = new Date();
+  const tanggalCetak = now.toLocaleString("id-ID", {
     dateStyle: "full",
     timeStyle: "short"
+  });
+  const tanggalTtd = now.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
   });
 
   const sectionsHtml = Object.entries(groups)
@@ -279,7 +288,7 @@ function buildPrintReport() {
         .join("");
 
       return `
-        <div style="margin-bottom:18px;">
+        <div style="margin-bottom:18px;break-inside:avoid;">
           <h3 style="margin:0 0 6px 0;font-size:14px;color:#0f172a;">Kategori Departemen: ${departemen} (${items.length} Pegawai)</h3>
           <table style="width:100%;border-collapse:collapse;font-size:12px;">
             <thead>
@@ -309,32 +318,24 @@ function buildPrintReport() {
   printArea.innerHTML = `
     <div style="font-family:Arial,sans-serif;color:#0f172a;padding:12px;">
       <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:14px;">
-        <h2 style="margin:0;font-size:18px;">LAPORAN DATA KEPEGAWAIAN (SIMPEG GEDUNG KEUANGAN)</h2>
+        <h2 style="margin:0;font-size:18px;">LAPORAN DATA KEPEGAWAIAN (SIMPEG ${NAMA_PERUSAHAAN.toUpperCase()})</h2>
         <p style="margin:4px 0 0 0;font-size:12px;color:#475569;">
           Dicetak pada: ${tanggalCetak} | Total Pegawai: <strong>${pegawaiList.length}</strong> | Total Gaji: <strong>${formatRupiah(grandTotalGaji)}</strong>
         </p>
       </div>
+
       ${sectionsHtml || "<p>Tidak ada data pegawai untuk dicetak.</p>"}
+
+      <div style="margin-top:28px;display:flex;justify-content:flex-end;break-inside:avoid;">
+        <div style="width:260px;text-align:center;font-size:12px;line-height:1.5;">
+          <p style="margin:0;">${tanggalTtd}</p>
+          <p style="margin:2px 0 0 0;font-weight:bold;">${JABATAN_DIREKTUR}</p>
+          <p style="margin:0;color:#475569;">${NAMA_PERUSAHAAN}</p>
+          <div style="height:68px;border-bottom:1px solid #0f172a;margin:10px 16px 6px 16px;"></div>
+          <p style="margin:0;font-weight:bold;text-decoration:underline;">${NAMA_DIREKTUR}</p>
+        </div>
+      </div>
     </div>
   `;
-}
 
-function printLaporanPDF() {
-  buildPrintReport();
-  window.print();
-}
-
-function renderAll() {
-  renderSummary();
-  renderGroupedPegawai();
-  buildPrintReport();
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  loadData();
-  populateDepartemenSelect();
-  checkSession();
-
-  document.getElementById("login-form").addEventListener("submit", handleLogin);
-  document.getElementById("pegawai-form").addEventListener("submit", handleAddPegawai);
-});
+};
