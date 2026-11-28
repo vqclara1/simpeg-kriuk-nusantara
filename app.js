@@ -1,6 +1,8 @@
 const NAMA_PERUSAHAAN = "Gedung Keuangan";
+const KOTA_TANDA_TANGAN = "Surabaya";
 const NAMA_DIREKTUR = "H. Wijaya Kusuma, S.E., M.B.A.";
 const JABATAN_DIREKTUR = "Direktur Perusahaan";
+
 let pegawaiList = [];
 
 function loadData() {
@@ -257,6 +259,8 @@ function renderGroupedPegawai() {
 // Bangun ulang isi laporan cetak setiap kali dicetak agar pegawai baru selalu masuk
 function buildPrintReport() {
   const printArea = document.getElementById("print-report-area");
+  if (!printArea) return;
+
   const groups = getGroupedByDepartemen();
   const now = new Date();
   const tanggalCetak = now.toLocaleString("id-ID", {
@@ -288,7 +292,7 @@ function buildPrintReport() {
         .join("");
 
       return `
-        <div style="margin-bottom:18px;break-inside:avoid;">
+        <div style="margin-bottom:18px;break-inside:avoid;page-break-inside:avoid;">
           <h3 style="margin:0 0 6px 0;font-size:14px;color:#0f172a;">Kategori Departemen: ${departemen} (${items.length} Pegawai)</h3>
           <table style="width:100%;border-collapse:collapse;font-size:12px;">
             <thead>
@@ -315,6 +319,18 @@ function buildPrintReport() {
 
   const grandTotalGaji = pegawaiList.reduce((sum, p) => sum + (Number(p.gaji) || 0), 0);
 
+  const tandaTanganHtml = `
+    <div style="margin-top:32px;display:flex;justify-content:flex-end;width:100%;break-inside:avoid;page-break-inside:avoid;">
+      <div style="width:260px;text-align:center;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#0f172a;">
+        <p style="margin:0;">${KOTA_TANDA_TANGAN}, ${tanggalTtd}</p>
+        <p style="margin:2px 0 0 0;font-weight:bold;">${JABATAN_DIREKTUR}</p>
+        <p style="margin:0;color:#475569;">${NAMA_PERUSAHAAN}</p>
+        <div style="height:70px;margin:10px 20px 6px 20px;border-bottom:1px solid #0f172a;"></div>
+        <p style="margin:0;font-weight:bold;text-decoration:underline;">${NAMA_DIREKTUR}</p>
+      </div>
+    </div>
+  `;
+
   printArea.innerHTML = `
     <div style="font-family:Arial,sans-serif;color:#0f172a;padding:12px;">
       <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:14px;">
@@ -326,16 +342,27 @@ function buildPrintReport() {
 
       ${sectionsHtml || "<p>Tidak ada data pegawai untuk dicetak.</p>"}
 
-      <div style="margin-top:28px;display:flex;justify-content:flex-end;break-inside:avoid;">
-        <div style="width:260px;text-align:center;font-size:12px;line-height:1.5;">
-          <p style="margin:0;">${tanggalTtd}</p>
-          <p style="margin:2px 0 0 0;font-weight:bold;">${JABATAN_DIREKTUR}</p>
-          <p style="margin:0;color:#475569;">${NAMA_PERUSAHAAN}</p>
-          <div style="height:68px;border-bottom:1px solid #0f172a;margin:10px 16px 6px 16px;"></div>
-          <p style="margin:0;font-weight:bold;text-decoration:underline;">${NAMA_DIREKTUR}</p>
-        </div>
-      </div>
+      ${tandaTanganHtml}
     </div>
   `;
+}
 
-};
+function printLaporanPDF() {
+  buildPrintReport();
+  window.print();
+}
+
+function renderAll() {
+  renderSummary();
+  renderGroupedPegawai();
+  buildPrintReport();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadData();
+  populateDepartemenSelect();
+  checkSession();
+
+  document.getElementById("login-form").addEventListener("submit", handleLogin);
+  document.getElementById("pegawai-form").addEventListener("submit", handleAddPegawai);
+});
