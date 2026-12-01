@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIMPEG - Gedung Keuangan</title>
+  <title>SIMPEG - Makanan Ringan Kriuk Nusantara</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     #print-report-area {
@@ -13,7 +13,8 @@
     @media print {
       .no-print,
       #login-view,
-      #dashboard-view {
+      #dashboard-view,
+      #report-view {
         display: none !important;
       }
 
@@ -29,20 +30,20 @@
   <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-slate-200 p-7">
       <div class="mb-6 text-center">
-        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 mb-2">
-          SIMPEG Gedung Keuangan
+        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 mb-2">
+          Makanan Ringan Kriuk Nusantara
         </span>
-        <h1 class="text-2xl font-bold text-slate-900">Masuk ke Sistem</h1>
-        <p class="text-sm text-slate-500 mt-1">Kelola data pegawai per departemen dan cetak laporan PDF</p>
+        <h1 class="text-2xl font-bold text-slate-900">Masuk ke SIMPEG</h1>
+        <p class="text-sm text-slate-500 mt-1">Sistem Informasi Kepegawaian Makanan Ringan Kriuk Nusantara</p>
       </div>
 
-      <form id="login-form" class="space-y-4">
+      <form id="login-form" onsubmit="return handleLogin(event)" class="space-y-4">
         <div>
           <label for="login-username" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
           <input
             id="login-username"
             type="text"
-            placeholder="Contoh: admin.keuangan"
+            placeholder="Contoh: admin.kriuk"
             class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
@@ -84,17 +85,17 @@
     <!-- Header -->
     <header class="bg-white rounded-xl border border-slate-200 p-4 md:p-5 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
       <div>
-        <h1 class="text-xl md:text-2xl font-bold text-slate-900">Dashboard Kepegawaian</h1>
+        <h1 class="text-xl md:text-2xl font-bold text-slate-900">Dashboard Kepegawaian — Makanan Ringan Kriuk Nusantara</h1>
         <p id="active-user-label" class="text-xs md:text-sm text-slate-500 mt-0.5"></p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
-          onclick="printLaporanPDF()"
+          onclick="showLaporanView()"
           class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
         >
-          Cetak Laporan PDF
+          Buat / Lihat Laporan
         </button>
         <button
           type="button"
@@ -135,7 +136,7 @@
       <div class="lg:col-span-4 space-y-6">
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
           <h2 class="font-bold text-slate-900 mb-4">Tambah Pegawai Baru</h2>
-          <form id="pegawai-form" class="space-y-3.5">
+          <form id="pegawai-form" onsubmit="return handleAddPegawai(event)" class="space-y-3.5">
             <div>
               <label for="pgw-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
               <input
@@ -209,6 +210,36 @@
       <div class="lg:col-span-8">
         <div id="grouped-pegawai-container"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- HALAMAN TAMPILAN LAPORAN DI LAYAR (MUNCUL DULU SEBELUM DICETAK) -->
+  <div id="report-view" class="hidden max-w-5xl mx-auto p-4 md:p-6">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Pratinjau Laporan Kepegawaian</h2>
+        <p class="text-xs text-slate-500">Data terurut A–Z per departemen beserta pegawai baru dan tanda tangan direktur</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onclick="backToDashboard()"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition"
+        >
+          ← Kembali ke Dashboard
+        </button>
+        <button
+          type="button"
+          onclick="printDisplayedReport()"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+        >
+          Cetak / Simpan PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-4 md:p-6 shadow-sm">
+      <div id="report-document-body"></div>
     </div>
   </div>
 

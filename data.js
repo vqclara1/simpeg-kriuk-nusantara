@@ -1,5 +1,5 @@
-const STORAGE_KEY = "simpeg_gedung_keuangan_data_v1";
-const SESSION_KEY = "simpeg_gedung_keuangan_session_v1";
+const STORAGE_KEY = "simpeg_kriuk_nusantara_data_v1";
+const SESSION_KEY = "simpeg_kriuk_nusantara_session_v1";
 
 const KATEGORI_DEPARTEMEN = [
   "Keuangan & Akuntansi",
