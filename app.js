@@ -1,5 +1,5 @@
-const NAMA_PERUSAHAAN = "Gedung Keuangan";
-const KOTA_TANDA_TANGAN = "Surabaya";
+const NAMA_PERUSAHAAN = "Kriuk Nusantara";
+const KOTA_TANDA_TANGAN = "Kupang";
 const NAMA_DIREKTUR = "H. Wijaya Kusuma, S.E., M.B.A.";
 const JABATAN_DIREKTUR = "Direktur Perusahaan";
 
