@@ -28,7 +28,7 @@ function clearSessionUser() {
   try {
     localStorage.removeItem(SESSION_KEY);
   } catch (err) {
-    console.warn("Gagal menghapus localStorage:", err);
+    console.warn("Gagal menghapus sesi localStorage:", err);
   }
 }
 
@@ -38,7 +38,7 @@ function loadData() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      pegawaiList = Array.isArray(parsed) ? parsed : fallbackData;
+      pegawaiList = Array.isArray(parsed) && parsed.length > 0 ? parsed : fallbackData;
     } else {
       pegawaiList = fallbackData;
       saveData();
@@ -65,20 +65,23 @@ function formatRupiah(angka) {
   }).format(Number(angka) || 0);
 }
 
+function getDeptList() {
+  return typeof KATEGORI_DEPARTEMEN !== "undefined"
+    ? KATEGORI_DEPARTEMEN
+    : ["Keuangan & Akuntansi", "SDM & Administrasi", "Operasional & Gedung", "Teknologi Informasi"];
+}
+
 // Urutkan sesuai abjad nama (A-Z)
-function getSortedPegawai() {
-  return [...pegawaiList].sort((a, b) =>
+function getSortedPegawai(list = pegawaiList) {
+  return [...list].sort((a, b) =>
     String(a.nama || "").localeCompare(String(b.nama || ""), "id", { sensitivity: "base" })
   );
 }
 
-// Kelompokkan per kategori departemen
-function getGroupedByDepartemen() {
-  const deptList = typeof KATEGORI_DEPARTEMEN !== "undefined"
-    ? KATEGORI_DEPARTEMEN
-    : ["Keuangan & Akuntansi", "SDM & Administrasi", "Operasional & Gedung", "Teknologi Informasi"];
-
-  const sorted = getSortedPegawai();
+// Kelompokkan per kategori departemen (urut A-Z)
+function getGroupedByDepartemen(list = pegawaiList) {
+  const deptList = getDeptList();
+  const sorted = getSortedPegawai(list);
   const groups = {};
 
   deptList.forEach((dept) => {
@@ -94,6 +97,26 @@ function getGroupedByDepartemen() {
   });
 
   return groups;
+}
+
+function getFilteredPegawai() {
+  const searchVal = (document.getElementById("filter-search")?.value || "").trim().toLowerCase();
+  const deptVal = document.getElementById("filter-departemen")?.value || "ALL";
+  const statusVal = document.getElementById("filter-status")?.value || "ALL";
+
+  return pegawaiList.filter((pgw) => {
+    const matchSearch =
+      !searchVal ||
+      String(pgw.id || "").toLowerCase().includes(searchVal) ||
+      String(pgw.nama || "").toLowerCase().includes(searchVal) ||
+      String(pgw.jabatan || "").toLowerCase().includes(searchVal) ||
+      String(pgw.departemen || "").toLowerCase().includes(searchVal);
+
+    const matchDept = deptVal === "ALL" || pgw.departemen === deptVal;
+    const matchStatus = statusVal === "ALL" || pgw.status === statusVal;
+
+    return matchSearch && matchDept && matchStatus;
+  });
 }
 
 // --- LOGIN & SESSION ---
@@ -165,11 +188,17 @@ function handleLogout() {
 function handleAddPegawai(event) {
   if (event) event.preventDefault();
 
-  const nama = document.getElementById("pgw-nama").value.trim();
-  const jabatan = document.getElementById("pgw-jabatan").value.trim();
-  const departemen = document.getElementById("pgw-departemen").value;
-  const status = document.getElementById("pgw-status").value;
-  const gaji = Number(document.getElementById("pgw-gaji").value);
+  const namaInput = document.getElementById("pgw-nama");
+  const jabatanInput = document.getElementById("pgw-jabatan");
+  const deptInput = document.getElementById("pgw-departemen");
+  const statusInput = document.getElementById("pgw-status");
+  const gajiInput = document.getElementById("pgw-gaji");
+
+  const nama = namaInput ? namaInput.value.trim() : "";
+  const jabatan = jabatanInput ? jabatanInput.value.trim() : "";
+  const departemen = deptInput ? deptInput.value : getDeptList()[0];
+  const status = statusInput ? statusInput.value : "Aktif";
+  const gaji = Number(gajiInput ? gajiInput.value : 0);
 
   if (!nama || !jabatan) return false;
 
@@ -185,8 +214,8 @@ function handleAddPegawai(event) {
   saveData();
   renderAll();
 
-  event.target.reset();
-  document.getElementById("pgw-status").value = "Aktif";
+  if (event && event.target) event.target.reset();
+  if (statusInput) statusInput.value = "Aktif";
   return false;
 }
 
@@ -205,17 +234,24 @@ function resetDefaultData() {
 }
 
 // --- RENDER DASHBOARD & LAPORAN ---
-function populateDepartemenSelect() {
-  const select = document.getElementById("pgw-departemen");
-  if (!select) return;
+function populateDepartemenSelects() {
+  const deptList = getDeptList();
 
-  const deptList = typeof KATEGORI_DEPARTEMEN !== "undefined"
-    ? KATEGORI_DEPARTEMEN
-    : ["Keuangan & Akuntansi", "SDM & Administrasi", "Operasional & Gedung", "Teknologi Informasi"];
+  const formSelect = document.getElementById("pgw-departemen");
+  if (formSelect) {
+    formSelect.innerHTML = deptList
+      .map((dept) => `<option value="${dept}">${dept}</option>`)
+      .join("");
+  }
 
-  select.innerHTML = deptList
-    .map((dept) => `<option value="${dept}">${dept}</option>`)
-    .join("");
+  const filterSelect = document.getElementById("filter-departemen");
+  if (filterSelect) {
+    const currentVal = filterSelect.value || "ALL";
+    filterSelect.innerHTML =
+      `<option value="ALL">Semua Departemen</option>` +
+      deptList.map((dept) => `<option value="${dept}">${dept}</option>`).join("");
+    filterSelect.value = currentVal;
+  }
 }
 
 function renderSummary() {
@@ -249,13 +285,14 @@ function renderGroupedPegawai() {
   const container = document.getElementById("grouped-pegawai-container");
   if (!container) return;
 
-  const groups = getGroupedByDepartemen();
+  const filtered = getFilteredPegawai();
+  const groups = getGroupedByDepartemen(filtered);
   const entries = Object.entries(groups).filter(([, items]) => items.length > 0);
 
   if (entries.length === 0) {
     container.innerHTML = `
       <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
-        Belum ada data pegawai. Silakan tambah pegawai pada form di samping.
+        Tidak ada data pegawai yang cocok dengan filter atau data masih kosong.
       </div>
     `;
     return;
@@ -267,6 +304,7 @@ function renderGroupedPegawai() {
         .map((pgw, idx) => `
           <tr class="border-b border-slate-100 hover:bg-slate-50">
             <td class="py-3 px-4 text-sm text-slate-600">${idx + 1}</td>
+            <td class="py-3 px-4 text-sm text-slate-500 font-mono">${pgw.id}</td>
             <td class="py-3 px-4 text-sm font-medium text-slate-900">${pgw.nama}</td>
             <td class="py-3 px-4 text-sm text-slate-700">${pgw.jabatan}</td>
             <td class="py-3 px-4 text-sm">
@@ -305,6 +343,7 @@ function renderGroupedPegawai() {
               <thead>
                 <tr class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
                   <th class="py-2.5 px-4 w-12">No</th>
+                  <th class="py-2.5 px-4">ID / NIK</th>
                   <th class="py-2.5 px-4">Nama Pegawai</th>
                   <th class="py-2.5 px-4">Jabatan</th>
                   <th class="py-2.5 px-4">Status</th>
@@ -325,7 +364,7 @@ function renderGroupedPegawai() {
 
 // Menyusun isi laporan terbaru (termasuk pegawai baru, urut A-Z per departemen, + tanda tangan direktur)
 function buildReportContentHtml() {
-  const groups = getGroupedByDepartemen();
+  const groups = getGroupedByDepartemen(pegawaiList);
   const now = new Date();
   const tanggalCetak = now.toLocaleString("id-ID", {
     dateStyle: "full",
@@ -345,6 +384,7 @@ function buildReportContentHtml() {
         .map((pgw, i) => `
           <tr>
             <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i + 1}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${pgw.id}</td>
             <td style="border:1px solid #cbd5e1;padding:6px 8px;">${pgw.nama}</td>
             <td style="border:1px solid #cbd5e1;padding:6px 8px;">${pgw.jabatan}</td>
             <td style="border:1px solid #cbd5e1;padding:6px 8px;">${pgw.status}</td>
@@ -360,6 +400,7 @@ function buildReportContentHtml() {
             <thead>
               <tr style="background:#f1f5f9;">
                 <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;width:40px;">No</th>
+                <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">ID / NIK</th>
                 <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Nama (A–Z)</th>
                 <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Jabatan</th>
                 <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Status</th>
@@ -369,7 +410,7 @@ function buildReportContentHtml() {
             <tbody>
               ${tableRows}
               <tr style="background:#f8fafc;font-weight:bold;">
-                <td colspan="4" style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Subtotal ${departemen}</td>
+                <td colspan="5" style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Subtotal ${departemen}</td>
                 <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${formatRupiah(subtotalGaji)}</td>
               </tr>
             </tbody>
@@ -431,7 +472,6 @@ function showLaporanView() {
   }
 }
 
-// Kembali ke dashboard dari halaman laporan
 function backToDashboard() {
   const reportView = document.getElementById("report-view");
   const dashboardView = document.getElementById("dashboard-view");
@@ -440,7 +480,6 @@ function backToDashboard() {
   if (dashboardView) dashboardView.classList.remove("hidden");
 }
 
-// Cetak PDF dari laporan yang sudah tampil
 function printDisplayedReport() {
   refreshReportViews();
   window.print();
@@ -454,18 +493,20 @@ function renderAll() {
 
 function initApp() {
   loadData();
-  populateDepartemenSelect();
+  populateDepartemenSelects();
   checkSession();
 
   const loginForm = document.getElementById("login-form");
   const pegawaiForm = document.getElementById("pegawai-form");
+  const searchInput = document.getElementById("filter-search");
+  const deptFilter = document.getElementById("filter-departemen");
+  const statusFilter = document.getElementById("filter-status");
 
-  if (loginForm) {
-    loginForm.addEventListener("submit", handleLogin);
-  }
-  if (pegawaiForm) {
-    pegawaiForm.addEventListener("submit", handleAddPegawai);
-  }
+  if (loginForm) loginForm.addEventListener("submit", handleLogin);
+  if (pegawaiForm) pegawaiForm.addEventListener("submit", handleAddPegawai);
+  if (searchInput) searchInput.addEventListener("input", renderGroupedPegawai);
+  if (deptFilter) deptFilter.addEventListener("change", renderGroupedPegawai);
+  if (statusFilter) statusFilter.addEventListener("change", renderGroupedPegawai);
 }
 
 if (document.readyState === "loading") {

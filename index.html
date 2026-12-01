@@ -130,6 +130,36 @@
       </div>
     </section>
 
+    <!-- Bar Pencarian & Filter -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 mb-6 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div class="md:col-span-6">
+        <input
+          id="filter-search"
+          type="text"
+          placeholder="Cari ID, Nama, Jabatan, atau Departemen..."
+          class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+      <div class="md:col-span-3">
+        <select
+          id="filter-departemen"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <option value="ALL">Semua Departemen</option>
+        </select>
+      </div>
+      <div class="md:col-span-3">
+        <select
+          id="filter-status"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <option value="ALL">Semua Status</option>
+          <option value="Aktif">Aktif</option>
+          <option value="Cuti">Cuti</option>
+        </select>
+      </div>
+    </section>
+
     <!-- Layout Utama: Form Tambah + Daftar Per Kategori -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- Kolom Kiri: Form Tambah Pegawai & Rekap Kategori -->
